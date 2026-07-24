@@ -86,6 +86,17 @@ export function aggregate(invoices: Invoice[], options: AggregateOptions = {}): 
     .map(([date, v]) => ({ date, ...v }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
+  const byPaymentMethodMap = new Map<string, { total: number; count: number }>();
+  for (const inv of filtered) {
+    const entry = byPaymentMethodMap.get(inv.paymentMethod) ?? { total: 0, count: 0 };
+    entry.total += inv.total;
+    entry.count += 1;
+    byPaymentMethodMap.set(inv.paymentMethod, entry);
+  }
+  const byPaymentMethod = [...byPaymentMethodMap.entries()]
+    .map(([method, v]) => ({ method, ...v }))
+    .sort((a, b) => b.total - a.total);
+
   return {
     clients,
     totalInvoices,
@@ -93,5 +104,6 @@ export function aggregate(invoices: Invoice[], options: AggregateOptions = {}): 
     averageValue: totalInvoices > 0 ? totalValue / totalInvoices : 0,
     uniqueClients: clients.length,
     byDay,
+    byPaymentMethod,
   };
 }

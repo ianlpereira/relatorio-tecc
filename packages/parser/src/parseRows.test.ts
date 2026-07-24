@@ -72,4 +72,13 @@ describe("aggregate", () => {
     const bySearch = aggregate(invoices, { clientSearch: "copa" });
     expect(bySearch.totalInvoices).toBe(1);
   });
+
+  it("breaks totals down by payment method", () => {
+    const { invoices } = parseInvoiceLines(SAMPLE_LINES);
+    const result = aggregate(invoices);
+    const vend = result.byPaymentMethod.find((p) => p.method === "VEND");
+    expect(vend).toBeDefined();
+    expect(vend!.count).toBe(4);
+    expect(result.byPaymentMethod.reduce((s, p) => s + p.count, 0)).toBe(result.totalInvoices);
+  });
 });

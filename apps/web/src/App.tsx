@@ -1,15 +1,44 @@
 import { useMemo, useState } from "react";
-import { aggregate, filterInvoices, parseInvoicePdf, type Invoice } from "@relatorio-tecc/parser";
+import {
+  aggregate,
+  compareClientGroups,
+  filterInvoices,
+  parseInvoicePdf,
+  type Invoice,
+} from "@relatorio-tecc/parser";
 import { FileDropzone } from "./components/FileDropzone";
 import { Filters } from "./components/Filters";
 import { KpiCards } from "./components/KpiCards";
 import { TopClientsChart } from "./components/TopClientsChart";
 import { ValorPorDiaChart } from "./components/ValorPorDiaChart";
+import { PaymentMethodChart } from "./components/PaymentMethodChart";
 import { ClientTable } from "./components/ClientTable";
+import { Comparison, type PeriodSummary } from "./components/Comparison";
+import { computeDateBounds } from "./dateBounds";
+import { clientsToCsv, downloadCsv } from "./csv";
+
+function mergeInvoices(
+  existing: Invoice[],
+  incoming: Invoice[]
+): { merged: Invoice[]; added: number; duplicates: number } {
+  const byNfNumber = new Map(existing.map((inv) => [inv.nfNumber, inv]));
+  let added = 0;
+  let duplicates = 0;
+  for (const inv of incoming) {
+    if (byNfNumber.has(inv.nfNumber)) {
+      duplicates += 1;
+      continue;
+    }
+    byNfNumber.set(inv.nfNumber, inv);
+    added += 1;
+  }
+  return { merged: [...byNfNumber.values()], added, duplicates };
+}
 
 export default function App() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,16 +46,11 @@ export default function App() {
   const [to, setTo] = useState("");
   const [search, setSearch] = useState("");
 
-  const dateBounds = useMemo(() => {
-    if (invoices.length === 0) return { min: "", max: "" };
-    let min = invoices[0].date;
-    let max = invoices[0].date;
-    for (const inv of invoices) {
-      if (inv.date < min) min = inv.date;
-      if (inv.date > max) max = inv.date;
-    }
-    return { min, max };
-  }, [invoices]);
+  const [compareInvoices, setCompareInvoices] = useState<Invoice[] | null>(null);
+  const [compareBusy, setCompareBusy] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+
+  const dateBounds = useMemo(() => computeDateBounds(invoices), [invoices]);
 
   const filterOptions = useMemo(
     () => ({ from: from || undefined, to: to || undefined, clientSearch: search || undefined }),
@@ -40,9 +64,41 @@ export default function App() {
     [invoices, filterOptions]
   );
 
+  const mainFullAggregate = useMemo(() => aggregate(invoices), [invoices]);
+  const compareBounds = useMemo(() => computeDateBounds(compareInvoices ?? []), [compareInvoices]);
+  const compareAggregateResult = useMemo(
+    () => (compareInvoices ? aggregate(compareInvoices) : null),
+    [compareInvoices]
+  );
+  const compareResult = useMemo(
+    () =>
+      compareAggregateResult
+        ? compareClientGroups(mainFullAggregate.clients, compareAggregateResult.clients)
+        : null,
+    [mainFullAggregate, compareAggregateResult]
+  );
+
+  const summaryA: PeriodSummary = {
+    totalInvoices: mainFullAggregate.totalInvoices,
+    totalValue: mainFullAggregate.totalValue,
+    uniqueClients: mainFullAggregate.uniqueClients,
+    from: dateBounds.min,
+    to: dateBounds.max,
+  };
+  const summaryB: PeriodSummary | null = compareAggregateResult
+    ? {
+        totalInvoices: compareAggregateResult.totalInvoices,
+        totalValue: compareAggregateResult.totalValue,
+        uniqueClients: compareAggregateResult.uniqueClients,
+        from: compareBounds.min,
+        to: compareBounds.max,
+      }
+    : null;
+
   async function handleFile(file: File) {
     setBusy(true);
     setError(null);
+    setInfo(null);
     try {
       const buffer = await file.arrayBuffer();
       const { invoices: parsed, warnings: parseWarnings } = await parseInvoicePdf(buffer);
@@ -65,6 +121,58 @@ export default function App() {
     }
   }
 
+  async function handleAddFile(file: File) {
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const { invoices: parsed, warnings: parseWarnings } = await parseInvoicePdf(buffer);
+      if (parsed.length === 0) {
+        setError(
+          "Nao foi possivel encontrar notas fiscais neste PDF. Verifique se o arquivo segue o layout esperado."
+        );
+        return;
+      }
+      const { merged, added, duplicates } = mergeInvoices(invoices, parsed);
+      setInvoices(merged);
+      setWarnings(parseWarnings);
+      setInfo(
+        `${added} nota(s) adicionada(s)` +
+          (duplicates > 0 ? `, ${duplicates} ja existente(s) foram ignoradas.` : ".")
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao processar o PDF.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCompareFile(file: File) {
+    setCompareBusy(true);
+    setCompareError(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const { invoices: parsed } = await parseInvoicePdf(buffer);
+      if (parsed.length === 0) {
+        setCompareError(
+          "Nao foi possivel encontrar notas fiscais neste PDF. Verifique se o arquivo segue o layout esperado."
+        );
+        return;
+      }
+      setCompareInvoices(parsed);
+    } catch (err) {
+      setCompareError(err instanceof Error ? err.message : "Erro ao processar o PDF.");
+    } finally {
+      setCompareBusy(false);
+    }
+  }
+
+  function removeComparison() {
+    setCompareInvoices(null);
+    setCompareError(null);
+  }
+
   function resetFilters() {
     setFrom("");
     setTo("");
@@ -74,8 +182,14 @@ export default function App() {
   function clearData() {
     setInvoices([]);
     setWarnings([]);
+    setInfo(null);
     setError(null);
     resetFilters();
+    removeComparison();
+  }
+
+  function handleExportCsv() {
+    downloadCsv("clientes.csv", clientsToCsv(result.clients));
   }
 
   return (
@@ -89,6 +203,7 @@ export default function App() {
       </div>
 
       {error && <div className="error-banner">{error}</div>}
+      {info && <div className="info-banner">{info}</div>}
 
       {invoices.length === 0 ? (
         <FileDropzone onFile={handleFile} busy={busy} />
@@ -105,6 +220,8 @@ export default function App() {
             onSearchChange={setSearch}
             onReset={resetFilters}
             onClearData={clearData}
+            onAddFile={handleAddFile}
+            onExportCsv={handleExportCsv}
           />
 
           {warnings.length > 0 && (
@@ -118,6 +235,7 @@ export default function App() {
             totalValue={result.totalValue}
             averageValue={result.averageValue}
             uniqueClients={result.uniqueClients}
+            clients={result.clients}
           />
 
           <div className="charts-grid">
@@ -129,9 +247,23 @@ export default function App() {
               <h2>Valor por dia</h2>
               <ValorPorDiaChart byDay={result.byDay} />
             </div>
+            <div className="chart-card">
+              <h2>Valor por forma de pagamento</h2>
+              <PaymentMethodChart data={result.byPaymentMethod} />
+            </div>
           </div>
 
           <ClientTable clients={result.clients} invoices={filteredInvoices} />
+
+          <Comparison
+            summaryA={summaryA}
+            summaryB={summaryB}
+            compareResult={compareResult}
+            busy={compareBusy}
+            error={compareError}
+            onSelectFile={handleCompareFile}
+            onRemove={removeComparison}
+          />
         </>
       )}
     </div>

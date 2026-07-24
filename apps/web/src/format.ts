@@ -17,3 +17,20 @@ export function formatDateBr(iso: string): string {
   const [year, month, day] = iso.split("-");
   return `${day}/${month}/${year}`;
 }
+
+export function formatSignedCurrency(value: number): string {
+  const formatted = formatCurrency(Math.abs(value));
+  return value > 0 ? `+${formatted}` : value < 0 ? `-${formatted}` : formatted;
+}
+
+export function formatSignedInteger(value: number): string {
+  const formatted = formatInteger(Math.abs(value));
+  return value > 0 ? `+${formatted}` : value < 0 ? `-${formatted}` : formatted;
+}
+
+export function formatSignedPercent(value: number | null): string {
+  if (value === null) return "-";
+  const rounded = Math.round(value * 10) / 10;
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+}

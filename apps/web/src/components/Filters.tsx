@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 interface Props {
   from: string;
   to: string;
@@ -9,6 +11,8 @@ interface Props {
   onSearchChange: (v: string) => void;
   onReset: () => void;
   onClearData: () => void;
+  onAddFile: (file: File) => void;
+  onExportCsv: () => void;
 }
 
 export function Filters({
@@ -22,7 +26,11 @@ export function Filters({
   onSearchChange,
   onReset,
   onClearData,
+  onAddFile,
+  onExportCsv,
 }: Props) {
+  const addFileInputRef = useRef<HTMLInputElement>(null);
+
   return (
     <div className="toolbar">
       <div className="field">
@@ -61,6 +69,23 @@ export function Filters({
       <button className="btn" onClick={onReset}>
         Limpar filtros
       </button>
+      <button className="btn" onClick={onExportCsv}>
+        Exportar CSV
+      </button>
+      <button className="btn" onClick={() => addFileInputRef.current?.click()}>
+        Adicionar arquivo
+      </button>
+      <input
+        ref={addFileInputRef}
+        type="file"
+        accept="application/pdf"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onAddFile(file);
+          e.target.value = "";
+        }}
+      />
       <button className="btn" onClick={onClearData}>
         Novo arquivo
       </button>
