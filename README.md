@@ -24,8 +24,23 @@ packages/parser  Extracao de texto do PDF (pdf.js), parsing das linhas e agregac
   EMPREENDIMENTOS", "TECC EMPRENDIMENTOS", "TECC EMPREENDIMETOS" caem no mesmo
   grupo por compartilharem o mesmo CNPJ raiz).
 - **Data**: filtro de periodo (de/ate) sobre a data de emissao.
-- **Valor**: soma e media do valor total (Vl.Total) por cliente e por dia.
-- **Quantidade**: numero de notas por cliente/periodo.
+- **Valor**: soma e media do valor total (Vl.Total) por cliente, por dia e por
+  forma de pagamento.
+- **Quantidade**: numero de notas por cliente/periodo/forma de pagamento.
+
+## Funcionalidades
+
+- **Tabela de clientes expansivel**: clicar em um cliente mostra as notas
+  fiscais individuais por tras daquele grupo.
+- **Concentracao de receita**: indicador de quanto os 3 maiores clientes
+  representam do valor total.
+- **Grafico por forma de pagamento**: valor e quantidade agrupados por F.PG
+  (VEND, DINH, DUPL, S.RE, CART, etc.).
+- **Exportar CSV**: baixa a tabela de clientes (agregada) para abrir em Excel.
+- **Adicionar arquivo**: acrescenta notas de outro PDF ao conjunto atual,
+  ignorando notas fiscais duplicadas (mesmo numero de NF).
+- **Comparar periodos**: envie um segundo PDF (outro mes/periodo) para ver a
+  variacao de valor, quantidade e clientes novos/perdidos lado a lado.
 
 ## Rodando localmente
 

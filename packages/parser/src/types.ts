@@ -35,6 +35,12 @@ export interface AggregateOptions {
   clientSearch?: string;
 }
 
+export interface PaymentMethodStat {
+  method: string;
+  total: number;
+  count: number;
+}
+
 export interface AggregateResult {
   clients: ClientGroup[];
   totalInvoices: number;
@@ -42,4 +48,26 @@ export interface AggregateResult {
   averageValue: number;
   uniqueClients: number;
   byDay: { date: string; total: number; count: number }[];
+  byPaymentMethod: PaymentMethodStat[];
+}
+
+export interface ClientComparisonRow {
+  key: string; // cnpjRoot
+  displayName: string;
+  totalA: number;
+  totalB: number;
+  deltaValue: number;
+  deltaValuePct: number | null; // null when totalA is 0 (can't compute a percentage change)
+  countA: number;
+  countB: number;
+  deltaCount: number;
+  status: "new" | "lost" | "common"; // relative to A: "new" only in B, "lost" only in A
+}
+
+export interface CompareResult {
+  rows: ClientComparisonRow[];
+  totalA: number;
+  totalB: number;
+  countA: number;
+  countB: number;
 }

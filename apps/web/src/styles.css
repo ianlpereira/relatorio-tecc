@@ -11,6 +11,7 @@
   --series-1: #2a78d6;
   --series-1-soft: #cde2fb;
   --critical: #d03b3b;
+  --delta-good: #006300;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,6 +28,7 @@
     --series-1: #3987e5;
     --series-1-soft: #184f95;
     --critical: #e66767;
+    --delta-good: #0ca30c;
   }
 }
 
@@ -125,6 +127,16 @@ body {
   margin-bottom: 16px;
 }
 
+.info-banner {
+  background: var(--series-1-soft);
+  color: var(--text-primary);
+  border: 1px solid var(--series-1);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
 .toolbar {
   display: flex;
   gap: 12px;
@@ -188,9 +200,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.delta-up,
+.delta-down,
+.delta-flat {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta-up {
+  color: var(--delta-good);
+}
+
+.delta-down {
+  color: var(--critical);
+}
+
+.delta-flat {
+  color: var(--text-muted);
+}
+
 .charts-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -239,6 +273,7 @@ body {
   border-radius: 12px;
   padding: 0;
   overflow: hidden;
+  margin-bottom: 24px;
 }
 
 table {
@@ -341,4 +376,82 @@ tbody tr:hover td {
   padding: 32px;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+.compare-card {
+  margin-bottom: 24px;
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.compare-header h2 {
+  margin: 0;
+}
+
+.compare-upload {
+  padding: 12px 0;
+}
+
+.compare-upload p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.compare-periods {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.compare-period-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 6px;
+  color: white;
+}
+
+.compare-period-label.period-a {
+  background: var(--series-1);
+}
+
+.compare-period-label.period-b {
+  background: var(--text-muted);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.status-badge.status-new {
+  color: var(--delta-good);
+  background: color-mix(in srgb, var(--delta-good) 14%, transparent);
+}
+
+.status-badge.status-lost {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+}
+
+.status-badge.status-common {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent);
 }
