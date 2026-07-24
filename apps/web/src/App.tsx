@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { aggregate, parseInvoicePdf, type Invoice } from "@relatorio-tecc/parser";
+import { aggregate, filterInvoices, parseInvoicePdf, type Invoice } from "@relatorio-tecc/parser";
 import { FileDropzone } from "./components/FileDropzone";
 import { Filters } from "./components/Filters";
 import { KpiCards } from "./components/KpiCards";
@@ -28,9 +28,16 @@ export default function App() {
     return { min, max };
   }, [invoices]);
 
-  const result = useMemo(
-    () => aggregate(invoices, { from: from || undefined, to: to || undefined, clientSearch: search || undefined }),
-    [invoices, from, to, search]
+  const filterOptions = useMemo(
+    () => ({ from: from || undefined, to: to || undefined, clientSearch: search || undefined }),
+    [from, to, search]
+  );
+
+  const result = useMemo(() => aggregate(invoices, filterOptions), [invoices, filterOptions]);
+
+  const filteredInvoices = useMemo(
+    () => filterInvoices(invoices, filterOptions),
+    [invoices, filterOptions]
   );
 
   async function handleFile(file: File) {
@@ -124,7 +131,7 @@ export default function App() {
             </div>
           </div>
 
-          <ClientTable clients={result.clients} />
+          <ClientTable clients={result.clients} invoices={filteredInvoices} />
         </>
       )}
     </div>

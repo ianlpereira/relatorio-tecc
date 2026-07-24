@@ -283,8 +283,50 @@ tbody tr:hover td {
   background: color-mix(in srgb, var(--series-1) 6%, transparent);
 }
 
+.client-row {
+  cursor: pointer;
+}
+
+.expand-caret {
+  display: inline-block;
+  width: 12px;
+  margin-right: 8px;
+  color: var(--text-muted);
+  transition: transform 120ms ease;
+}
+
+.expand-caret.open {
+  transform: rotate(90deg);
+}
+
 .client-name {
   font-weight: 500;
+}
+
+.client-detail-row td {
+  padding: 0;
+  background: var(--page);
+}
+
+.sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.sub-table thead th {
+  padding: 8px 14px;
+  font-size: 11px;
+}
+
+.sub-table tbody td {
+  padding: 6px 14px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--gridline);
+}
+
+.sub-table tbody tr:hover td {
+  background: transparent;
 }
 
 .client-variants {

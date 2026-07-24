@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
-import type { ClientGroup } from "@relatorio-tecc/parser";
+import { Fragment, useMemo, useState } from "react";
+import type { ClientGroup, Invoice } from "@relatorio-tecc/parser";
 import { formatCurrency, formatDateBr, formatInteger } from "../format";
 
 interface Props {
   clients: ClientGroup[];
+  invoices: Invoice[];
 }
 
 type SortKey = "displayName" | "invoiceCount" | "totalValue" | "averageValue" | "lastDate";
@@ -16,9 +17,23 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "lastDate", label: "Ultima nota" },
 ];
 
-export function ClientTable({ clients }: Props) {
+export function ClientTable({ clients, invoices }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("totalValue");
   const [sortDir, setSortDir] = useState<1 | -1>(-1);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const invoicesByClient = useMemo(() => {
+    const map = new Map<string, Invoice[]>();
+    for (const inv of invoices) {
+      const list = map.get(inv.cnpjRoot);
+      if (list) list.push(inv);
+      else map.set(inv.cnpjRoot, [inv]);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => b.date.localeCompare(a.date));
+    }
+    return map;
+  }, [invoices]);
 
   const sorted = useMemo(() => {
     const copy = [...clients];
@@ -40,6 +55,15 @@ export function ClientTable({ clients }: Props) {
       setSortKey(key);
       setSortDir(-1);
     }
+  }
+
+  function toggleExpanded(key: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   }
 
   if (clients.length === 0) {
@@ -68,22 +92,59 @@ export function ClientTable({ clients }: Props) {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((c) => (
-            <tr key={c.key}>
-              <td className="client-name">
-                {c.displayName}
-                {c.variants.length > 1 && (
-                  <span className="client-variants">
-                    tambem grafado como: {c.variants.filter((v) => v !== c.displayName).join(", ")}
-                  </span>
+          {sorted.map((c) => {
+            const isOpen = expanded.has(c.key);
+            return (
+              <Fragment key={c.key}>
+                <tr
+                  className="client-row"
+                  onClick={() => toggleExpanded(c.key)}
+                  aria-expanded={isOpen}
+                >
+                  <td className="client-name">
+                    <span className={`expand-caret${isOpen ? " open" : ""}`}>&gt;</span>
+                    {c.displayName}
+                    {c.variants.length > 1 && (
+                      <span className="client-variants">
+                        tambem grafado como:{" "}
+                        {c.variants.filter((v) => v !== c.displayName).join(", ")}
+                      </span>
+                    )}
+                  </td>
+                  <td>{formatInteger(c.invoiceCount)}</td>
+                  <td>{formatCurrency(c.totalValue)}</td>
+                  <td>{formatCurrency(c.averageValue)}</td>
+                  <td>{formatDateBr(c.lastDate)}</td>
+                </tr>
+                {isOpen && (
+                  <tr className="client-detail-row">
+                    <td colSpan={COLUMNS.length}>
+                      <table className="sub-table">
+                        <thead>
+                          <tr>
+                            <th>Nota fiscal</th>
+                            <th>Data</th>
+                            <th>Pagamento</th>
+                            <th>Valor</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(invoicesByClient.get(c.cnpjRoot) ?? []).map((inv) => (
+                            <tr key={inv.nfNumber}>
+                              <td>{inv.nfNumber}</td>
+                              <td>{formatDateBr(inv.date)}</td>
+                              <td>{inv.paymentMethod}</td>
+                              <td>{formatCurrency(inv.total)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
                 )}
-              </td>
-              <td>{formatInteger(c.invoiceCount)}</td>
-              <td>{formatCurrency(c.totalValue)}</td>
-              <td>{formatCurrency(c.averageValue)}</td>
-              <td>{formatDateBr(c.lastDate)}</td>
-            </tr>
-          ))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>
