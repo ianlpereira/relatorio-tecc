@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+coverage
+.claude/settings.local.json
+
+# Real business data - never commit to this public repo
+/*.pdf
